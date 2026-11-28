@@ -27,6 +27,22 @@ The panel kit has no Linux software. A small user daemon (`tt500-lcdd`) owns the
 - Reconnects after unplugging the panel or passing it to a VM; content, brightness and rotation survive restarts
 - Runs as a systemd user service
 
+## Dependencies
+
+### Runtime
+
+- Linux with systemd (user service), a udev rule for the panel (see [udev rule](#udev-rule)); the release archive and AppImage are x86_64
+- `ffmpeg` with `ffprobe`, for video files. Arch: `sudo pacman -S ffmpeg`; Debian/Ubuntu: `sudo apt install ffmpeg`
+- GUI only: GTK 4 (>= 4.12) and libadwaita (>= 1.6); the tray icon needs a bar with StatusNotifierItem support
+- Live sources only: `show-screen` needs a wlroots compositor with the screencopy protocol (Hyprland, sway); `show-portal` needs the desktop portal plus `gst-launch-1.0` with the `pipewiresrc` plugin (Arch: `gst-plugin-pipewire`); `show-desktop` needs `sway`
+- AppImage only: FUSE 2 (`libfuse2`) unless run with `--appimage-extract-and-run`
+
+### Build
+
+- Rust 1.87 or newer (edition 2024) and `pkg-config`
+- libudev headers (`libudev` via pkg-config). Arch: `systemd-libs`; Debian/Ubuntu: `libudev-dev`
+- GUI only: GTK4 >= 4.12 and libadwaita >= 1.6 headers. Arch: `gtk4 libadwaita`; Debian/Ubuntu: `libgtk-4-dev libadwaita-1-dev` (the release CI builds on Ubuntu 26.04, since 24.04 ships libadwaita 1.5)
+
 ## Installation
 
 Releases are on the [releases page](https://github.com/krakerz/Thermaltake-500-LCD-Linux/releases).
@@ -59,17 +75,15 @@ Download `TT500-LCD-<version>-x86_64.AppImage`, `chmod +x` it and run it. It ope
 ./TT500-LCD-<version>-x86_64.AppImage --cli status # the tt500-lcd command
 ```
 
-An AppImage mounts somewhere new on every run, so each start copies its `tt500-lcdd` to `~/.local/lib/tt500-lcd/` and the service points there. "Start this app at login" points at the AppImage file, so keep it where it is. The AppImage does not install the udev rule (see above). It needs FUSE 2 (`libfuse2`) unless run with `--appimage-extract-and-run`.
+An AppImage mounts somewhere new on every run, so each start copies its `tt500-lcdd` to `~/.local/lib/tt500-lcd/` and the service points there. "Start this app at login" points at the AppImage file, so keep it where it is. The AppImage does not install the udev rule (see above).
 
 ### Updating
 
 Release archive and AppImage installs update themselves: Preferences > Updates, or `tt500-lcd update` (`--check` only looks). The GUI checks at start-up at most once a day (can be turned off). The download is SHA-256 verified and replaced all or nothing. Source builds are not updated this way; rebuild them.
 
-Video needs `ffmpeg` (with `ffprobe`) at runtime. Arch: `sudo pacman -S ffmpeg`; Debian/Ubuntu: `sudo apt install ffmpeg`.
-
 ## Building from source
 
-Prerequisites: Rust 1.87 or newer, `pkg-config`, the libudev headers (Arch: `systemd-libs`; Debian/Ubuntu: `libudev-dev`), and for the GUI GTK4 and libadwaita (Arch: `gtk4 libadwaita`; Debian/Ubuntu: `libgtk-4-dev libadwaita-1-dev`).
+Install the [build dependencies](#build) first.
 
 ```sh
 git clone https://github.com/krakerz/Thermaltake-500-LCD-Linux
