@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>io.github.krakerz.Tt500Lcd</id>
+  <name>TT500 LCD</name>
+  <summary>Show images, GIFs and videos on the Thermaltake Tower 500 LCD panel</summary>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>GPL-3.0-or-later</project_license>
+  <description>
+    <p>Show images, animations and videos on the Thermaltake Tower 500 LCD panel kit (RC Pro) from Linux.</p>
+    <p>The panel kit has no Linux software. A small user daemon owns the panel's USB device and streams the chosen content to it. A command-line tool and this GTK4 app control the daemon.</p>
+  </description>
+  <launchable type="desktop-id">io.github.krakerz.Tt500Lcd.desktop</launchable>
+  <url type="homepage">https://github.com/krakerz/Thermaltake-500-LCD-Linux</url>
+  <provides>
+    <binary>tt500-lcd-gui</binary>
+  </provides>
+  <screenshots>
+    <screenshot type="default">
+      <image>https://gist.githubusercontent.com/krakerz/26f00ce4bb280b20fe8407ac08510726/raw/area.png</image>
+    </screenshot>
+    <screenshot>
+      <image>https://gist.githubusercontent.com/krakerz/26f00ce4bb280b20fe8407ac08510726/raw/boot.png</image>
+    </screenshot>
+    <screenshot>
+      <image>https://gist.githubusercontent.com/krakerz/26f00ce4bb280b20fe8407ac08510726/raw/profiles.png</image>
+    </screenshot>
+  </screenshots>
+  <content_rating type="oars-1.1" />
+  <releases>
+    <release version="0.5.2" date="2026-11-28" />
+  </releases>
+</component>
