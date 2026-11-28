@@ -38,6 +38,8 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
 
       - uses: Swatinem/rust-cache@v2
+        with:
+          shared-key: pr-check   # the PR check restores this cache
 
       - name: Resolve version
         id: version
@@ -48,7 +50,7 @@ jobs:
           echo "tag=v$version" >> "$GITHUB_OUTPUT"
 
       - name: Test
-        run: cargo test --workspace --locked
+        run: cargo test --release --workspace --locked
 
       - name: Build
         run: cargo build --workspace --release --locked

@@ -1,0 +1,48 @@
+name: PR check
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, closed]
+    paths-ignore: [README.md, CHANGELOG.md, LICENSE, .gitignore]
+concurrency:
+  group: pr-check-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+permissions:
+  contents: read
+env:
+  CARGO_TERM_COLOR: always
+  CARGO_PROFILE_DEV_DEBUG: "0"
+jobs:
+  check:
+    if: github.event.action != 'closed'
+    runs-on: ubuntu-latest   # same as build.yml's Linux job (cache key)
+    # The GUI needs libadwaita >= 1.6 and GTK >= 4.12; 24.04 has libadwaita 1.5, so build
+    # in a newer Ubuntu (same container as the release build).
+    container: ubuntu:26.04
+    steps:
+      # same system dev libraries as the release build's Linux job
+      - name: Install system dependencies
+        run: |
+          apt-get update
+          DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
+            ca-certificates curl git build-essential pkg-config file patchelf xz-utils \
+            desktop-file-utils libglib2.0-bin librsvg2-dev \
+            libudev-dev libgtk-4-dev libadwaita-1-dev
+
+      - uses: actions/checkout@v4
+
+      - name: Trust the workspace
+        run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
+
+      - uses: dtolnay/rust-toolchain@stable
+        with: { components: "rustfmt, clippy" }
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          shared-key: pr-check
+          save-if: false
+
+      - run: cargo fmt -- --check
+
+      - run: cargo clippy --release --workspace --all-targets --locked -- -D warnings
+      - run: cargo build --release --workspace --locked
+      - run: cargo test --release --workspace --locked
