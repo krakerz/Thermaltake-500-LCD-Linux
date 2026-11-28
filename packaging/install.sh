@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Installs tt500-lcd from the release archive into ~/.local (or --prefix DIR):
-# binaries, desktop entry, icon, then the systemd user service. Safe to re-run.
+# binaries, desktop entry, metainfo, icon, then the systemd user service. Safe to re-run.
 # It never runs sudo; the udev rule needs one command that is printed for you.
 set -euo pipefail
 
@@ -34,7 +34,7 @@ case "$prefix" in
 esac
 
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-for f in bin/tt500-lcdd bin/tt500-lcd bin/tt500-lcd-gui share/applications/io.github.krakerz.Tt500Lcd.desktop \
+for f in bin/tt500-lcdd bin/tt500-lcd bin/tt500-lcd-gui share/applications/io.github.krakerz.Tt500Lcd.desktop share/metainfo/io.github.krakerz.Tt500Lcd.metainfo.xml \
     share/icons/hicolor/scalable/apps/io.github.krakerz.Tt500Lcd.svg share/udev/70-thermaltake-lcd.rules; do
     [ -f "$here/$f" ] || { echo "install.sh: $f is missing; run this script from the unpacked release folder" >&2; exit 1; }
 done
@@ -42,7 +42,7 @@ done
 app_id=io.github.krakerz.Tt500Lcd
 rule=70-thermaltake-lcd.rules
 share="$prefix/share"
-mkdir -p "$prefix/bin" "$share/applications" "$share/icons/hicolor/scalable/apps" "$share/tt500-lcd"
+mkdir -p "$prefix/bin" "$share/applications" "$share/metainfo" "$share/icons/hicolor/scalable/apps" "$share/tt500-lcd"
 
 # Copy to a temporary name, then rename: a running binary cannot be written over
 # ("text file busy"), but its directory entry can be replaced.
@@ -58,6 +58,7 @@ sed "s|^Exec=.*|Exec=$prefix/bin/tt500-lcd-gui|" "$here/share/applications/$app_
 chmod 644 "$share/applications/$app_id.desktop.new.$$"
 mv -f "$share/applications/$app_id.desktop.new.$$" "$share/applications/$app_id.desktop"
 put 644 "$here/share/icons/hicolor/scalable/apps/$app_id.svg" "$share/icons/hicolor/scalable/apps/$app_id.svg"
+put 644 "$here/share/metainfo/$app_id.metainfo.xml" "$share/metainfo/$app_id.metainfo.xml"
 put 644 "$here/share/udev/$rule" "$share/tt500-lcd/$rule"
 [ -f "$here/uninstall.sh" ] && put 755 "$here/uninstall.sh" "$share/tt500-lcd/uninstall.sh"
 # Lets the app tell an installed copy (which can update itself) from a build tree.

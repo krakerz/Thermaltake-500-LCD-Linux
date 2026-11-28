@@ -25,10 +25,10 @@ jobs:
           apt-get update
           DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
             ca-certificates curl git build-essential pkg-config file patchelf xz-utils \
-            desktop-file-utils libglib2.0-bin librsvg2-dev \
+            desktop-file-utils libglib2.0-bin librsvg2-dev librsvg2-bin \
             libudev-dev libgtk-4-dev libadwaita-1-dev
 
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Trust the workspace
         run: git config --global --add safe.directory "$GITHUB_WORKSPACE"

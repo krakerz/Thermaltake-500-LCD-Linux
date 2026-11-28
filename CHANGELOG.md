@@ -6,6 +6,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [0.5.2] - 2026-11-28
+
+### Fixed
+
+- AppImage: ship a 256x256 PNG icon so appimagetool no longer reports an invalid `.DirIcon`
+- AppImage and release archive: ship AppStream metadata (`io.github.krakerz.Tt500Lcd`), also installed by `install.sh` to `~/.local/share/metainfo`
+
 ## [0.5.1] - 2026-11-07
 
 ### Fixed

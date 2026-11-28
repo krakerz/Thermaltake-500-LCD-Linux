@@ -2,7 +2,7 @@
 # Builds TT500-LCD-VERSION-x86_64.AppImage with linuxdeploy and its GTK plugin: the GUI is the
 # entry point, the daemon and CLI ride along (see AppRun).
 # Usage: packaging/appimage/build.sh VERSION BIN_DIR OUT_DIR   (BIN_DIR = target/release)
-# Needs: curl, file, patchelf, glib-compile-schemas, and the GTK 4 / libadwaita runtime.
+# Needs: curl, file, patchelf, rsvg-convert, glib-compile-schemas, and the GTK 4 / libadwaita runtime.
 set -euo pipefail
 
 version="${1:?usage: build.sh VERSION BIN_DIR OUT_DIR}"
@@ -18,6 +18,13 @@ mkdir -p "$appdir/usr/bin" "$out_dir"
 for b in tt500-lcdd tt500-lcd tt500-lcd-gui; do
     install -m 755 "$bin_dir/$b" "$appdir/usr/bin/$b"
 done
+
+# appimagetool wants a PNG .DirIcon and AppStream metadata (as .appdata.xml) in the AppDir.
+# linuxdeploy installs the PNG as the AppDir root icon (.DirIcon target) and under hicolor/256x256.
+icon="$work/$app_id.png"
+mkdir -p "$appdir/usr/share/metainfo"
+rsvg-convert -w 256 -h 256 -o "$icon" "$root/crates/gui/data/$app_id.svg"
+install -m 644 "$root/packaging/$app_id.metainfo.xml" "$appdir/usr/share/metainfo/$app_id.appdata.xml"
 
 tools="$work/tools"
 mkdir -p "$tools"
@@ -47,7 +54,7 @@ fi
         --executable "$appdir/usr/bin/tt500-lcdd" \
         --executable "$appdir/usr/bin/tt500-lcd" \
         --desktop-file "$root/crates/gui/data/$app_id.desktop" \
-        --icon-file "$root/crates/gui/data/$app_id.svg" \
+        --icon-file "$icon" \
         --custom-apprun "$root/packaging/appimage/AppRun" \
         --plugin gtk \
         --output appimage

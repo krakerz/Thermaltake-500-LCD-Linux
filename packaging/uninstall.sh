@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Removes what install.sh installed (binaries, desktop entry, icon, the service and the
+# Removes what install.sh installed (binaries, desktop entry, metainfo, icon, the service and the
 # GUI autostart entry). Settings and profiles are kept. It never runs sudo.
 set -euo pipefail
 
@@ -35,7 +35,7 @@ if [ -x "$cli" ]; then
     "$cli" autostart off || true
 fi
 rm -f "$prefix/bin/tt500-lcdd" "$prefix/bin/tt500-lcd" "$prefix/bin/tt500-lcd-gui" \
-    "$share/applications/$app_id.desktop" \
+    "$share/applications/$app_id.desktop" "$share/metainfo/$app_id.metainfo.xml" \
     "$share/icons/hicolor/scalable/apps/$app_id.svg"
 rm -rf "$share/tt500-lcd"
 command -v update-desktop-database >/dev/null 2>&1 && update-desktop-database -q "$share/applications" 2>/dev/null || true

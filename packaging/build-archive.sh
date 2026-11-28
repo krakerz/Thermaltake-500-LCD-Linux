@@ -13,13 +13,14 @@ name="tt500-lcd-$version-linux-x86_64"
 stage="$(mktemp -d)"
 trap 'rm -rf "$stage"' EXIT
 dir="$stage/$name"
-mkdir -p "$dir/bin" "$dir/share/applications" "$dir/share/icons/hicolor/scalable/apps" "$dir/share/udev" "$dir/share/systemd"
+mkdir -p "$dir/bin" "$dir/share/applications" "$dir/share/icons/hicolor/scalable/apps" "$dir/share/metainfo" "$dir/share/udev" "$dir/share/systemd"
 for b in tt500-lcdd tt500-lcd tt500-lcd-gui; do
     install -m 755 "$bin_dir/$b" "$dir/bin/$b"
 done
 install -m 755 "$root/packaging/install.sh" "$root/packaging/uninstall.sh" "$dir/"
 install -m 644 "$root/crates/gui/data/$app_id.desktop" "$dir/share/applications/"
 install -m 644 "$root/crates/gui/data/$app_id.svg" "$dir/share/icons/hicolor/scalable/apps/"
+install -m 644 "$root/packaging/$app_id.metainfo.xml" "$dir/share/metainfo/"
 install -m 644 "$root/packaging/udev/70-thermaltake-lcd.rules" "$dir/share/udev/"
 install -m 644 "$root/packaging/systemd/tt500-lcd.service" "$dir/share/systemd/"
 install -m 644 "$root/LICENSE" "$root/README.md" "$dir/"
