@@ -1,0 +1,124 @@
+name: CI build
+# Called by pr-check.yml (every PR push) and build.yml (fallback build and cache
+# warm-up on main): one definition, so a PR builds exactly what a release ships.
+on:
+  workflow_call:
+    inputs:
+      save-cache:
+        description: Save the dependency cache (main only; PRs never save)
+        type: boolean
+        default: false
+      upload:
+        description: Upload the archive, AppImage and checksums as build-linux-<tree>
+        type: boolean
+        default: true
+      skip-if-cached:
+        description: Probe the cache key first and skip everything on a hit (cache warm-up)
+        type: boolean
+        default: false
+
+env:
+  CARGO_PROFILE_DEV_DEBUG: "0"
+  CARGO_TERM_COLOR: always
+
+jobs:
+  probe:
+    if: inputs.skip-if-cached
+    runs-on: ubuntu-latest
+    # The GUI needs libadwaita >= 1.6 (features = ["v1_6"]) and GTK >= 4.12; ubuntu-latest
+    # (24.04) has libadwaita 1.5, so build in a newer Ubuntu where the -dev packages are new
+    # enough.
+    container: ubuntu:26.04
+    outputs:
+      cache-hit: ${{ steps.cache.outputs.cache-hit }}
+    steps:
+      - name: Install system dependencies
+        run: |
+          apt-get update
+          DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
+            ca-certificates curl git build-essential pkg-config file patchelf xz-utils \
+            desktop-file-utils libglib2.0-bin librsvg2-dev librsvg2-bin \
+            libudev-dev libgtk-4-dev libadwaita-1-dev
+
+      - uses: actions/checkout@v7
+      # same toolchain and rust-cache key inputs as the linux job below
+      - uses: dtolnay/rust-toolchain@stable
+        with: { components: "rustfmt, clippy" }
+      - id: cache
+        uses: Swatinem/rust-cache@v2
+        with:
+          shared-key: pr-check
+          lookup-only: true
+          save-if: false
+
+  linux:
+    needs: probe
+    # runs when probe is skipped (normal builds) or missed
+    if: ${{ !cancelled() && needs.probe.outputs.cache-hit != 'true' }}
+    runs-on: ubuntu-latest
+    # The GUI needs libadwaita >= 1.6 (features = ["v1_6"]) and GTK >= 4.12; ubuntu-latest
+    # (24.04) has libadwaita 1.5, so build in a newer Ubuntu where the -dev packages are new
+    # enough.
+    container: ubuntu:26.04
+    steps:
+      - name: Install system dependencies
+        run: |
+          apt-get update
+          DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
+            ca-certificates curl git build-essential pkg-config file patchelf xz-utils \
+            desktop-file-utils libglib2.0-bin librsvg2-dev librsvg2-bin \
+            libudev-dev libgtk-4-dev libadwaita-1-dev
+
+      - uses: actions/checkout@v7
+
+      - name: Trust the workspace
+        run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
+
+      - uses: dtolnay/rust-toolchain@stable
+        with: { components: "rustfmt, clippy" }
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          shared-key: pr-check
+          save-if: ${{ inputs.save-cache }}
+
+      - run: cargo fmt -- --check
+
+      - run: cargo clippy --release --workspace --all-targets --locked -- -D warnings
+      - run: cargo build --release --workspace --locked
+      - run: cargo test --release --workspace --locked
+
+      - name: Resolve version
+        id: version
+        if: inputs.upload
+        run: |
+          version="$(sed -n '/^\[workspace.package\]/,/^\[/s/^version = "\(.*\)"/\1/p' Cargo.toml | head -n 1)"
+          test -n "$version" || { echo "no version in Cargo.toml"; exit 1; }
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "tree=$(git rev-parse 'HEAD^{tree}')" >> "$GITHUB_OUTPUT"
+
+      - name: Package the archive
+        if: inputs.upload
+        run: packaging/build-archive.sh "${{ steps.version.outputs.version }}" target/release dist
+
+      - name: Package the AppImage
+        if: inputs.upload
+        run: packaging/appimage/build.sh "${{ steps.version.outputs.version }}" target/release dist
+
+      - name: Checksums
+        if: inputs.upload
+        run: cd dist && sha256sum -- *.tar.gz *.AppImage > SHA256SUMS && cat SHA256SUMS
+
+      # One tar of dist/ (artifact zips strip the AppImage's exec bit); the
+      # release job unpacks it and publishes the files.
+      - name: Tar the release files
+        if: inputs.upload
+        run: tar -cf dist.tar -C dist .
+
+      - if: inputs.upload
+        uses: actions/upload-artifact@v7
+        with:
+          name: build-linux-${{ steps.version.outputs.tree }}
+          path: dist.tar
+          retention-days: 7
+          if-no-files-found: error
